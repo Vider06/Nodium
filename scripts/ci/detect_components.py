@@ -13,7 +13,7 @@ def main() -> int:
     )
     files = [item for item in result.stdout.decode().split("\0") if item]
     php = any(path.endswith(".php") for path in files) or "composer.json" in files
-    frontend = any(Path(path).name == "package.json" for path in files)
+    frontend = "package.json" in files
     outputs = {"php": str(php).lower(), "frontend": str(frontend).lower()}
     output_path = os.environ.get("GITHUB_OUTPUT")
     if output_path:
