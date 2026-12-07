@@ -338,18 +338,39 @@ def check_node(runner: Runner) -> None:
             "Node dependency installation",
             ["corepack", "yarn", "install", install_flag],
         )
-        runner.command(
-            "Node dependency audit",
-            ["corepack", "yarn", "npm", "audit", "--severity", "high"],
+        audit_command = (
+            ["corepack", "yarn", "audit", "--level", "high"]
+            if install_flag == "--frozen-lockfile"
+            else ["corepack", "yarn", "npm", "audit", "--severity", "high"]
         )
+        runner.command("Node dependency audit", audit_command)
         executable = ["corepack", "yarn", "run"]
 
     scripts = package.get("scripts", {})
     if not isinstance(scripts, dict):
         raise CIError("package.json scripts field must be an object")
 
+    completed_typecheck = False
+    if "typecheck" not in scripts and (ROOT / "tsconfig.json").is_file():
+        tsc = ROOT / "node_modules" / ".bin" / "tsc"
+        if not tsc.is_file():
+            raise CIError("tsconfig.json exists but TypeScript is not installed")
+        runner.command("TypeScript compiler", [str(tsc), "--noEmit"])
+        completed_typecheck = True
+
+    if "lint" not in scripts and any(
+        (ROOT / name).is_file()
+        for name in ("eslint.config.js", "eslint.config.mjs", "eslint.config.cjs")
+    ):
+        eslint = ROOT / "node_modules" / ".bin" / "eslint"
+        if not eslint.is_file():
+            raise CIError("ESLint configuration exists but ESLint is not installed")
+        runner.command("ESLint", [str(eslint), "."])
+
     for script in ("lint", "typecheck", "test", "build"):
         if script not in scripts:
+            if script == "typecheck" and completed_typecheck:
+                continue
             runner.record(f"Node {script}", "skipped", f"no '{script}' script in package.json")
             continue
         command = [*executable, script]
