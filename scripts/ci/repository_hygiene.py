@@ -121,7 +121,7 @@ class Hygiene:
                     list(yaml.safe_load_all(content))
                 else:
                     tomllib.loads(content)
-            except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+            except (OSError, UnicodeError, json.JSONDecodeError, ValueError, yaml.YAMLError) as exc:
                 line = getattr(exc, "lineno", 1)
                 self.report(
                     "error",
