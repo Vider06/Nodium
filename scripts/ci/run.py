@@ -297,17 +297,19 @@ def check_node(runner: Runner) -> None:
         runner.command("Node dependency installation", ["corepack", "pnpm", "install", "--frozen-lockfile"])
         runner.command("Node dependency audit", ["corepack", "pnpm", "audit", "--audit-level", "high"])
         executable = ["corepack", "pnpm", "run"]
-    elif manager == "yarn":
-        if not shutil.which("corepack"):
-            raise CIError("Yarn project detected but corepack is not available")
-        runner.command("Node dependency installation", ["corepack", "yarn", "install", "--immutable"])
-        runner.command("Node dependency audit", ["corepack", "yarn", "npm", "audit", "--severity", "high"])
-        executable = ["corepack", "yarn", "run"]
     else:
         if not shutil.which("corepack"):
             raise CIError("Yarn project detected but corepack is not available")
         version = str(package.get("packageManager", ""))
-        install_flag = "--frozen-lockfile" if version.startswith("yarn@1.") else "--immutable"
+        yarn_lock = ROOT / "yarn.lock"
+        legacy_lock = yarn_lock.is_file() and "yarn lockfile v1" in yarn_lock.read_text(
+            encoding="utf-8"
+        )[:200].lower()
+        install_flag = (
+            "--frozen-lockfile"
+            if version.startswith("yarn@1.") or (not version and legacy_lock)
+            else "--immutable"
+        )
         runner.command("Node dependency installation", ["corepack", "yarn", "install", install_flag])
         runner.command(
             "Node dependency audit",
