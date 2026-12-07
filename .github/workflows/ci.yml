@@ -18,9 +18,13 @@ concurrency:
 
 jobs:
   quality:
-    name: Repository quality gates
+    name: Repository quality gates (PHP ${{ matrix.php-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ["8.3", "8.5"]
     permissions:
       contents: read
     env:
@@ -43,7 +47,8 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: "8.4"
+          php-version: ${{ matrix.php-version }}
+          extensions: mbstring, xml, curl, zip, sqlite3, pdo_sqlite
           tools: composer:v2
           coverage: none
 
@@ -51,6 +56,9 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
+
+      - name: Enable Corepack
+        run: corepack enable
 
       - name: Install CI tooling
         run: python -m pip install --requirement scripts/ci/requirements.txt

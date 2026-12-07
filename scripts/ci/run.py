@@ -91,7 +91,7 @@ def detect_package_manager(manifest: dict[str, Any], directory: Path) -> str:
     declared = manifest.get("packageManager")
     if isinstance(declared, str):
         manager = declared.split("@", maxsplit=1)[0].lower()
-        if manager in {"npm", "pnpm", "yarn", "bun"}:
+        if manager in {"npm", "pnpm", "yarn"}:
             return manager
         raise CIError(f"Unsupported packageManager declaration: {declared}")
 
@@ -99,7 +99,6 @@ def detect_package_manager(manifest: dict[str, Any], directory: Path) -> str:
         "npm": ("package-lock.json", "npm-shrinkwrap.json"),
         "pnpm": ("pnpm-lock.yaml",),
         "yarn": ("yarn.lock",),
-        "bun": ("bun.lock", "bun.lockb"),
     }
     detected = [
         manager
@@ -305,10 +304,16 @@ def check_node(runner: Runner) -> None:
         runner.command("Node dependency audit", ["corepack", "yarn", "npm", "audit", "--severity", "high"])
         executable = ["corepack", "yarn", "run"]
     else:
-        if not shutil.which("bun"):
-            raise CIError("Bun project detected but bun is not installed on the runner")
-        runner.command("Node dependency installation", ["bun", "install", "--frozen-lockfile"])
-        executable = ["bun", "run"]
+        if not shutil.which("corepack"):
+            raise CIError("Yarn project detected but corepack is not available")
+        version = str(package.get("packageManager", ""))
+        install_flag = "--frozen-lockfile" if version.startswith("yarn@1.") else "--immutable"
+        runner.command("Node dependency installation", ["corepack", "yarn", "install", install_flag])
+        runner.command(
+            "Node dependency audit",
+            ["corepack", "yarn", "npm", "audit", "--severity", "high"],
+        )
+        executable = ["corepack", "yarn", "run"]
 
     scripts = package.get("scripts", {})
     if not isinstance(scripts, dict):
