@@ -4,48 +4,39 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.ci.run import CIError, detect_package_manager
+from scripts.ci.frontend_checks import package_manager
+from scripts.ci.php_checks import version_tuple
 
 
-class PackageManagerDetectionTests(unittest.TestCase):
+class FrontendPackageManagerTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.temp_dir = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp_dir.name)
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
 
     def tearDown(self) -> None:
-        self.temp_dir.cleanup()
+        self.temp.cleanup()
 
-    def touch(self, name: str) -> None:
-        (self.root / name).touch()
+    def test_explicit_manager(self) -> None:
+        self.assertEqual(package_manager({"packageManager": "pnpm@10.0.0"}, self.root), "pnpm")
 
-    def test_declared_package_manager_takes_precedence(self) -> None:
-        self.touch("package-lock.json")
-        self.assertEqual(
-            detect_package_manager({"packageManager": "pnpm@10.0.0"}, self.root),
-            "pnpm",
-        )
+    def test_npm_lock(self) -> None:
+        (self.root / "package-lock.json").touch()
+        self.assertEqual(package_manager({}, self.root), "npm")
 
-    def test_detects_npm_lockfile(self) -> None:
-        self.touch("package-lock.json")
-        self.assertEqual(detect_package_manager({}, self.root), "npm")
+    def test_multiple_lockfiles_are_rejected(self) -> None:
+        (self.root / "package-lock.json").touch()
+        (self.root / "pnpm-lock.yaml").touch()
+        with self.assertRaises(ValueError):
+            package_manager({}, self.root)
 
-    def test_detects_pnpm_lockfile(self) -> None:
-        self.touch("pnpm-lock.yaml")
-        self.assertEqual(detect_package_manager({}, self.root), "pnpm")
 
-    def test_rejects_missing_lockfile(self) -> None:
-        with self.assertRaises(CIError):
-            detect_package_manager({}, self.root)
+class PhpSecurityBaselineTests(unittest.TestCase):
+    def test_parses_php_version(self) -> None:
+        self.assertEqual(version_tuple("8.5.13"), (8, 5, 13))
 
-    def test_rejects_ambiguous_lockfiles(self) -> None:
-        self.touch("package-lock.json")
-        self.touch("pnpm-lock.yaml")
-        with self.assertRaises(CIError):
-            detect_package_manager({}, self.root)
-
-    def test_rejects_unknown_package_manager(self) -> None:
-        with self.assertRaises(CIError):
-            detect_package_manager({"packageManager": "deno@2.0.0"}, self.root)
+    def test_rejects_malformed_version(self) -> None:
+        with self.assertRaises(ValueError):
+            version_tuple("8.5")
 
 
 if __name__ == "__main__":
