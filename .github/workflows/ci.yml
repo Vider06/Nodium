@@ -2,8 +2,6 @@ name: Nodium CI
 
 on:
   push:
-    branches:
-      - main
   pull_request:
     branches:
       - main
@@ -48,7 +46,7 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: ${{ matrix.php-version }}
-          extensions: mbstring, xml, curl, zip, sqlite3, pdo_sqlite
+          extensions: mbstring, xml, curl, zip, sqlite3, pdo_sqlite, pdo_mysql
           tools: composer:v2
           coverage: none
 
