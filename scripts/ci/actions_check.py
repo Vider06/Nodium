@@ -58,11 +58,15 @@ def main() -> int:
         "actionlint",
         [actionlint_binary()],
     )
+    zizmor = shutil.which("zizmor")
+    if zizmor is None:
+        print("[FAIL] zizmor executable not found; install zizmor before running this check.")
+        return 1
     failures |= run(
         "zizmor security audit",
         [
-            sys.executable, "-m", "zizmor", "--min-severity=high",
-            "--strict-collection", "--collect=workflows", ".github/workflows",
+            zizmor, "--min-severity=high", "--strict-collection",
+            "--collect=workflows", ".github/workflows",
         ],
     )
     return 1 if failures else 0
