@@ -188,8 +188,14 @@ def check_python(runner: Runner) -> None:
         runner.record("Python checks", "skipped", "no Python files found")
         return
 
-    runner.command("Python bytecode compilation", [sys.executable, "-m", "compileall", "-q", "scripts/ci"])
-    runner.command("Python lint", ["ruff", "check", *[str(p.relative_to(ROOT)) for p in python_files]])
+    runner.command(
+        "Python bytecode compilation",
+        [sys.executable, "-m", "compileall", "-q", "scripts/ci"],
+    )
+    runner.command(
+        "Python lint",
+        ["ruff", "check", *[str(p.relative_to(ROOT)) for p in python_files]],
+    )
     runner.command("Python type checking", ["mypy", "--strict", "scripts/ci"])
 
     tests_dir = ROOT / "scripts" / "ci" / "tests"
@@ -244,17 +250,29 @@ def check_php(runner: Runner) -> None:
     composer_data = json.loads(manifest.read_text(encoding="utf-8"))
     scripts = composer_data.get("scripts", {})
     if isinstance(scripts, dict) and "test" in scripts:
-        runner.command("Composer test script", ["composer", "run-script", "test", "--no-interaction"])
+        runner.command(
+            "Composer test script",
+            ["composer", "run-script", "test", "--no-interaction"],
+        )
     elif (vendor_bin / "phpunit").is_file():
         runner.command("PHPUnit tests", [str(vendor_bin / "phpunit")])
     elif any((ROOT / name).exists() for name in ("phpunit.xml", "phpunit.xml.dist")):
         raise CIError("PHPUnit configuration exists but vendor/bin/phpunit is missing")
     else:
-        runner.record("PHP tests", "skipped", "no PHPUnit binary or Composer test script configured")
+        runner.record(
+            "PHP tests",
+            "skipped",
+            "no PHPUnit binary or Composer test script configured",
+        )
 
-    phpstan_config = any((ROOT / name).is_file() for name in ("phpstan.neon", "phpstan.neon.dist"))
+    phpstan_config = any(
+        (ROOT / name).is_file() for name in ("phpstan.neon", "phpstan.neon.dist")
+    )
     if phpstan_config and (vendor_bin / "phpstan").is_file():
-        runner.command("PHPStan static analysis", [str(vendor_bin / "phpstan"), "analyse", "--no-progress"])
+        runner.command(
+            "PHPStan static analysis",
+            [str(vendor_bin / "phpstan"), "analyse", "--no-progress"],
+        )
     elif phpstan_config:
         raise CIError("PHPStan configuration exists but vendor/bin/phpstan is missing")
     else:
@@ -294,8 +312,14 @@ def check_node(runner: Runner) -> None:
     elif manager == "pnpm":
         if not shutil.which("corepack"):
             raise CIError("pnpm project detected but corepack is not available")
-        runner.command("Node dependency installation", ["corepack", "pnpm", "install", "--frozen-lockfile"])
-        runner.command("Node dependency audit", ["corepack", "pnpm", "audit", "--audit-level", "high"])
+        runner.command(
+            "Node dependency installation",
+            ["corepack", "pnpm", "install", "--frozen-lockfile"],
+        )
+        runner.command(
+            "Node dependency audit",
+            ["corepack", "pnpm", "audit", "--audit-level", "high"],
+        )
         executable = ["corepack", "pnpm", "run"]
     else:
         if not shutil.which("corepack"):
@@ -310,7 +334,10 @@ def check_node(runner: Runner) -> None:
             if version.startswith("yarn@1.") or (not version and legacy_lock)
             else "--immutable"
         )
-        runner.command("Node dependency installation", ["corepack", "yarn", "install", install_flag])
+        runner.command(
+            "Node dependency installation",
+            ["corepack", "yarn", "install", install_flag],
+        )
         runner.command(
             "Node dependency audit",
             ["corepack", "yarn", "npm", "audit", "--severity", "high"],

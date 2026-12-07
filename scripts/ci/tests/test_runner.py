@@ -3,7 +3,6 @@ from __future__ import annotations
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any
 
 from scripts.ci.run import CIError, detect_package_manager
 
@@ -21,7 +20,10 @@ class PackageManagerDetectionTests(unittest.TestCase):
 
     def test_declared_package_manager_takes_precedence(self) -> None:
         self.touch("package-lock.json")
-        self.assertEqual(detect_package_manager({"packageManager": "pnpm@10.0.0"}, self.root), "pnpm")
+        self.assertEqual(
+            detect_package_manager({"packageManager": "pnpm@10.0.0"}, self.root),
+            "pnpm",
+        )
 
     def test_detects_npm_lockfile(self) -> None:
         self.touch("package-lock.json")
