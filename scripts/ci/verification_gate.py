@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 EXPECTED = (
+    "detect",
     "repository-hygiene",
     "python-checks",
     "actions-check",

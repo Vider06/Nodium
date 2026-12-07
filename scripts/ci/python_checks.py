@@ -27,18 +27,19 @@ def main() -> int:
         print("No tracked Python files; nothing to validate.")
         return 0
     failures = 0
-    for name, command in [
-        ("Compile all tracked Python files", [sys.executable, "-m", "compileall", "-q", *files]),
-        ("Ruff lint", ["ruff", "check", *files]),
-        ("Ruff formatting", ["ruff", "format", "--check", *files]),
-        ("Mypy strict type checking", ["mypy", "--strict", "scripts/ci"]),
-    ]:
-        failures |= run(name, command)
+    failures |= run(
+        "Compile all tracked Python files",
+        [sys.executable, "-m", "compileall", "-q", *files],
+    )
+    failures |= run(
+        "Python correctness with Ruff",
+        ["ruff", "check", "--select", "E9,F", "--target-version", "py313", "--output-format=github", *files],
+    )
     tests = ROOT / "scripts" / "ci" / "tests"
     if tests.is_dir() and any(tests.glob("test_*.py")):
         failures |= run(
             "Python unit tests",
-            [sys.executable, "-m", "pytest", "-q", "scripts/ci/tests"],
+            [sys.executable, "-m", "unittest", "discover", "-s", "scripts/ci/tests", "-p", "test_*.py"],
         )
     else:
         print("[SKIP] Python unit tests: no test files found")

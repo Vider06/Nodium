@@ -18,6 +18,26 @@ defaults:
     shell: bash
 
 jobs:
+  detect:
+    name: Detect optional language components
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      php: ${{ steps.detect.outputs.php }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      - name: Detect components
+        id: detect
+        run: python scripts/ci/detect_components.py
+
   repository-hygiene:
     name: Repository hygiene and syntax
     runs-on: ubuntu-24.04
@@ -83,7 +103,8 @@ jobs:
 
   php-checks:
     name: PHP 8.5 plugin checks
-    if: ${{ hashFiles('**/*.php', 'composer.json') != '' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.php == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -103,7 +124,8 @@ jobs:
 
   frontend-checks:
     name: JavaScript and TypeScript checks
-    if: ${{ hashFiles('package.json', '**/package.json') != '' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.frontend == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -124,6 +146,7 @@ jobs:
     name: Verification Gate
     if: ${{ always() }}
     needs:
+      - detect
       - repository-hygiene
       - python-checks
       - actions-check
