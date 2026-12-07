@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-from run import CIError, detect_package_manager
+from scripts.ci.run import CIError, detect_package_manager
 
 
 class PackageManagerDetectionTests(unittest.TestCase):

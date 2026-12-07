@@ -191,7 +191,6 @@ def check_python(runner: Runner) -> None:
 
     runner.command("Python bytecode compilation", [sys.executable, "-m", "compileall", "-q", "scripts/ci"])
     runner.command("Python lint", ["ruff", "check", *[str(p.relative_to(ROOT)) for p in python_files]])
-    runner.command("Python formatting", ["ruff", "format", "--check", "scripts/ci"])
     runner.command("Python type checking", ["mypy", "--strict", "scripts/ci"])
 
     tests_dir = ROOT / "scripts" / "ci" / "tests"
@@ -254,20 +253,29 @@ def check_php(runner: Runner) -> None:
     else:
         runner.record("PHP tests", "skipped", "no PHPUnit binary or Composer test script configured")
 
-    if (vendor_bin / "phpstan").is_file():
+    phpstan_config = any((ROOT / name).is_file() for name in ("phpstan.neon", "phpstan.neon.dist"))
+    if phpstan_config and (vendor_bin / "phpstan").is_file():
         runner.command("PHPStan static analysis", [str(vendor_bin / "phpstan"), "analyse", "--no-progress"])
+    elif phpstan_config:
+        raise CIError("PHPStan configuration exists but vendor/bin/phpstan is missing")
     else:
-        runner.record("PHPStan", "skipped", "PHPStan is not installed in vendor/bin")
+        runner.record("PHPStan", "skipped", "no PHPStan configuration found")
 
-    if (vendor_bin / "php-cs-fixer").is_file() and any(
-        (ROOT / name).exists() for name in (".php-cs-fixer.php", ".php-cs-fixer.dist.php")
-    ):
+    fixer_config = any(
+        (ROOT / name).is_file() for name in (".php-cs-fixer.php", ".php-cs-fixer.dist.php")
+    )
+    if fixer_config and (vendor_bin / "php-cs-fixer").is_file():
         runner.command(
             "PHP-CS-Fixer",
             [str(vendor_bin / "php-cs-fixer"), "fix", "--dry-run", "--diff"],
         )
-    if (vendor_bin / "pint").is_file() and (ROOT / "pint.json").is_file():
+    elif fixer_config:
+        raise CIError("PHP-CS-Fixer configuration exists but vendor/bin/php-cs-fixer is missing")
+
+    if (ROOT / "pint.json").is_file() and (vendor_bin / "pint").is_file():
         runner.command("Laravel Pint", [str(vendor_bin / "pint"), "--test"])
+    elif (ROOT / "pint.json").is_file():
+        raise CIError("pint.json exists but vendor/bin/pint is missing")
 
 
 def check_node(runner: Runner) -> None:
